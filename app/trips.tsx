@@ -1,0 +1,11 @@
+import { useCallback,useEffect,useState } from 'react';
+import { ActivityIndicator,FlatList,RefreshControl,StyleSheet,Text,TextInput,View } from 'react-native';
+import { Link } from 'expo-router'; import { supabase } from '@/lib/supabase';
+type Trip={id:string;title:string;destination:string;start_date:string;end_date:string;budget_per_person:number;available_seats:number;vibe_tags:string[]|null};
+export default function TripsScreen(){
+ const [trips,setTrips]=useState<Trip[]>([]);const [query,setQuery]=useState('');const [loading,setLoading]=useState(true);
+ const load=useCallback(async()=>{setLoading(true);let q=supabase.from('trips').select('id,title,destination,start_date,end_date,budget_per_person,available_seats,vibe_tags').eq('status','published').gt('available_seats',0).order('start_date').limit(30);if(query.trim())q=q.ilike('destination',`%${query.trim()}%`);const {data,error}=await q;if(error)console.warn(error.message);setTrips(data??[]);setLoading(false);},[query]);
+ useEffect(()=>{void load();},[load]);
+ return <View style={styles.container}><Text style={styles.title}>Discover trips</Text><TextInput placeholder="Search destination" value={query} onChangeText={setQuery} onSubmitEditing={load} style={styles.search}/>{loading?<ActivityIndicator/>:<FlatList data={trips} keyExtractor={x=>x.id} refreshControl={<RefreshControl refreshing={loading} onRefresh={load}/>} ListEmptyComponent={<Text style={styles.empty}>No published trips found.</Text>} renderItem={({item})=><View style={styles.card}><Text style={styles.tripTitle}>{item.title}</Text><Text>{item.destination} · {item.start_date} – {item.end_date}</Text><Text>₹{item.budget_per_person} per person · {item.available_seats} seats left</Text><Text>{(item.vibe_tags??[]).join(' · ')}</Text><Link href={{pathname:'/trip/[id]',params:{id:item.id}}} style={styles.link}>View trip</Link></View>}/>}</View>;
+}
+const styles=StyleSheet.create({container:{flex:1,padding:20,gap:12},title:{fontSize:28,fontWeight:'800'},search:{borderWidth:1,borderColor:'#ccc',borderRadius:10,padding:12},card:{padding:16,borderRadius:12,backgroundColor:'#f2f4f7',gap:6,marginBottom:10},tripTitle:{fontSize:18,fontWeight:'700'},link:{color:'#2563eb',fontWeight:'700'},empty:{textAlign:'center',marginTop:32,color:'#666'}});
