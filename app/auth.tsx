@@ -1,0 +1,11 @@
+import { useState } from 'react';
+import { Alert, Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { supabase } from '@/lib/supabase';
+export default function AuthScreen(){
+ const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);
+ async function submit(mode:'signin'|'signup'){if(!email.trim()||password.length<8)return Alert.alert('Check details','Enter a valid email and password with at least 8 characters.');setBusy(true);const result=mode==='signin'?await supabase.auth.signInWithPassword({email:email.trim(),password}):await supabase.auth.signUp({email:email.trim(),password});setBusy(false);if(result.error)return Alert.alert('Authentication failed',result.error.message);if(mode==='signup'&&!result.data.session)Alert.alert('Check your email','Confirm your email address, then sign in.');else router.replace('/');}
+ async function google(){const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:'strangertrip://auth/callback'}});if(error)Alert.alert('Google sign-in unavailable',error.message);else Alert.alert('Continue sign-in','Complete OAuth configuration and deep-link handling in the Supabase dashboard and app.');}
+ return <View style={styles.container}><Text style={styles.title}>Welcome to Strangertrip</Text><TextInput autoCapitalize="none" keyboardType="email-address" placeholder="Email" value={email} onChangeText={setEmail} style={styles.input}/><TextInput secureTextEntry placeholder="Password (8+ characters)" value={password} onChangeText={setPassword} style={styles.input}/><Button title={busy?'Please wait…':'Sign in'} disabled={busy} onPress={()=>submit('signin')}/><Button title="Create account" disabled={busy} onPress={()=>submit('signup')}/><Button title="Continue with Google" disabled={busy} onPress={google}/><Text style={styles.note}>Phone OTP provider can be enabled in Supabase; its UI flow is not wired yet.</Text></View>;
+}
+const styles=StyleSheet.create({container:{flex:1,justifyContent:'center',padding:24,gap:14},title:{fontSize:26,fontWeight:'700',marginBottom:12},input:{borderWidth:1,borderColor:'#ccc',borderRadius:10,padding:13},note:{color:'#666',fontSize:12}});
